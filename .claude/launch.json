@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "web", "run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "./backend/gradlew",
+      "runtimeArgs": ["-p", "backend", "bootRun"],
+      "port": 8080
+    },
+    {
+      "name": "backend-local",
+      "runtimeExecutable": "./backend/gradlew",
+      "runtimeArgs": ["-p", "backend", "bootRun", "--args=--spring.profiles.active=local"],
+      "port": 8080
+    }
+  ]
+}

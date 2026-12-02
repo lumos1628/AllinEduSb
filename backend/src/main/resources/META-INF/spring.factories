@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+com.allinedu.shared.infrastructure.config.DotenvEnvironmentPostProcessor

@@ -1,0 +1,33 @@
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Builds
+build/
+.gradle/
+bin/
+out/
+
+# Secretos (API key de Gemini, contraseñas de MySQL)
+.env
+
+# Archivos temporales de LibreOffice / respaldos
+.~lock*
+*.bak
+*.bak2
+
+# Material del curso (no se versiona)
+teoria/
+
+# Variables de entorno (se versiona solo el ejemplo)
+.env.*
+!.env.example
+
+# Web (Node)
+node_modules/
+dist/
+
+# Estado local de la CLI de Supabase (metadatos del proyecto enlazado)
+supabase/.temp/
+*.log
