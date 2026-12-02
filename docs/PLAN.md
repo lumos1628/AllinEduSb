@@ -189,7 +189,8 @@ Cada paso termina con `./gradlew test` en verde y la pantalla de la web correspo
 - [x] 6.3 Verificado (2026-12-02): GET /closure idéntico al original en Supabase (3 secciones con bimestre abierto); en Postgres local, notas cruzadas entre ambos backends idénticas (A, AD, B/C con conclusión, upsert, trim) y mismos errores; web: registro auxiliar del III bimestre carga y guarda un B con conclusión. Mejora: la secretaria recibe 403 (antes 404) por @PreAuthorize.
 
 ### Paso 7 — `llm-gateway` + `drafting` (el telar) · B · S12 + S15
-- [ ] 7.1 Proyecto `llm-gateway/` (:8081): `POST /v1/generate` neutro → Gemini, con cadena de modelos de respaldo, `@Retryable`, timeouts, 502 → 503 y Actuator.
+- [x] 7.1 Proyecto `llm-gateway/` (:8081): `POST /v1/generate` neutro → Gemini, con cadena de modelos de respaldo, `@Retryable`, timeouts, 502 → 503 y Actuator.
+  - Verificado (2026-12-02): 15 tests; generación real con Gemini (1,5 s, JSON según el esquema); 400/502 reales; la API key no aparece en logs, errores ni Actuator.
 - [ ] 7.2 Core, `drafting`, dominio: `GeneratedDraft`, `Knot`, `DraftReview`, `WovenDraft`, `DraftContext` y las reglas fijas de nudos con su segundo intento.
 - [ ] 7.3 `SessionDraftGeneratorPort` con adaptador HTTP (RestClient) hacia el gateway + test con `MockRestServiceServer`.
 - [ ] 7.4 Preparación de la unidad en lote: `@Async` en infraestructura y estado consultable; el service queda sin `TaskExecutor`.
