@@ -188,15 +188,16 @@ Cada paso termina con `./gradlew test` en verde y la pantalla de la web correspo
 - [x] 6.2 Persistencia y controller `GET /closure` y `PUT /closure/marks`.
 - [x] 6.3 Verificado (2026-12-02): GET /closure idéntico al original en Supabase (3 secciones con bimestre abierto); en Postgres local, notas cruzadas entre ambos backends idénticas (A, AD, B/C con conclusión, upsert, trim) y mismos errores; web: registro auxiliar del III bimestre carga y guarda un B con conclusión. Mejora: la secretaria recibe 403 (antes 404) por @PreAuthorize.
 
-### Paso 7 — `llm-gateway` + `drafting` (el telar) · B · S12 + S15
+### Paso 7 — `llm-gateway` + `drafting` (el telar) · B · S12 + S15 ✅
 - [x] 7.1 Proyecto `llm-gateway/` (:8081): `POST /v1/generate` neutro → Gemini, con cadena de modelos de respaldo, `@Retryable`, timeouts, 502 → 503 y Actuator.
   - Verificado (2026-12-02): 15 tests; generación real con Gemini (1,5 s, JSON según el esquema); 400/502 reales; la API key no aparece en logs, errores ni Actuator.
-- [ ] 7.2 Core, `drafting`, dominio: `GeneratedDraft`, `Knot`, `DraftReview`, `WovenDraft`, `DraftContext` y las reglas fijas de nudos con su segundo intento.
-- [ ] 7.3 `SessionDraftGeneratorPort` con adaptador HTTP (RestClient) hacia el gateway + test con `MockRestServiceServer`.
-- [ ] 7.4 Preparación de la unidad en lote: `@Async` en infraestructura y estado consultable; el service queda sin `TaskExecutor`.
-- [ ] 7.5 "Mi aula" (`/me/classroom`), sin datos de estudiantes.
-- [ ] 7.6 Controllers del telar + tests (portados de `DraftServiceImplTest`).
-- [ ] 7.7 Verificar: generar, revisar nudos y preparar la unidad desde la web; con el gateway apagado aparece el aviso.
+- [x] 7.2 Core, `drafting`, dominio: `GeneratedDraft`, `Knot`, `DraftReview`, `WovenDraft`, `DraftContext` y las reglas fijas de nudos con su segundo intento.
+- [x] 7.3 `SessionDraftGeneratorPort` con adaptador HTTP declarativo (`@HttpExchange`) hacia el gateway + test contra un `HttpServer` local.
+- [x] 7.4 Preparación de la unidad en lote: `@Async` en infraestructura y estado consultable; el service queda sin `TaskExecutor`.
+- [x] 7.5 "Mi aula" (`/me/classroom`), sin datos de estudiantes.
+- [x] 7.6 Controllers del telar + tests (portados de `DraftServiceImplTest`).
+- [x] 7.7 Verificar: generar, revisar nudos y preparar la unidad desde la web; con el gateway apagado aparece el aviso.
+  - Verificado (2026-12-02) con Gemini real en Postgres local: borrador de una sesión en 5,6 s (8 actividades GENERADA, sin aprobar); preparación en lote de 9 sesiones en 33 s, una a una, 0 fallos; nudo «Cámbialo» recordado en Mi aula; rehacer con indicaciones; con el gateway apagado, 503 amable en 0,04 s y el resto sigue funcionando; la web ya no tiene ningún 404. Corrección: un 400 del gateway ya no se muestra como "no configurada".
 
 ### Paso 8 — Docker Compose · B · S12
 - [ ] 8.1 Dockerfile multietapa para `backend` y `llm-gateway` (Gradle + JDK 25 → JRE 25).

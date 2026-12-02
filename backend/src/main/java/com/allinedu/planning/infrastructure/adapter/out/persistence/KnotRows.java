@@ -6,7 +6,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * Lectura de los nudos vigentes de una sesión: los del último borrador generado.
- * En el Paso 7 se moverá al módulo drafting.
+ * Los nudos los escribe drafting; planning solo los lee para mostrar la sesión.
+ * Se queda aquí a propósito: moverlo a drafting crearía un ciclo planning → drafting.
  */
 final class KnotRows {
 

@@ -1,11 +1,12 @@
 package com.allinedu.planning.application;
 
+import com.allinedu.planning.domain.port.in.UnitAccessUseCase;
 import com.allinedu.planning.domain.port.out.TeacherSectionsPort;
 import com.allinedu.planning.domain.port.out.UnitRepositoryPort;
 import com.allinedu.shared.domain.exception.NotFoundException;
 import java.util.List;
 
-public class UnitAccessPolicy {
+public class UnitAccessPolicy implements UnitAccessUseCase {
 
     private static final String NOT_FOUND = "Unidad no encontrada o no asignada";
 
@@ -17,6 +18,7 @@ public class UnitAccessPolicy {
         this.teacherSections = teacherSections;
     }
 
+    @Override
     public void requireAccess(Long teacherId, Long unitId) {
         if (unitId == null) {
             throw new NotFoundException(NOT_FOUND);

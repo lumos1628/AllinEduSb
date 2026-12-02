@@ -1,15 +1,18 @@
 package com.allinedu.planning.infrastructure.config;
 
 import com.allinedu.planning.application.ClassSessionService;
+import com.allinedu.planning.application.GeneratedContentService;
 import com.allinedu.planning.application.SessionService;
 import com.allinedu.planning.application.UnitAccessPolicy;
 import com.allinedu.planning.application.UnitCalendarService;
 import com.allinedu.planning.application.UnitService;
 import com.allinedu.planning.domain.port.in.ClassSessionUseCase;
+import com.allinedu.planning.domain.port.in.GeneratedContentUseCase;
 import com.allinedu.planning.domain.port.in.SessionUseCase;
 import com.allinedu.planning.domain.port.in.UnitCalendarUseCase;
 import com.allinedu.planning.domain.port.in.UnitUseCase;
 import com.allinedu.planning.domain.port.out.ClassSessionRepositoryPort;
+import com.allinedu.planning.domain.port.out.GeneratedContentRepositoryPort;
 import com.allinedu.planning.domain.port.out.SessionRepositoryPort;
 import com.allinedu.planning.domain.port.out.TeacherSectionsPort;
 import com.allinedu.planning.domain.port.out.UnitCalendarRepositoryPort;
@@ -24,6 +27,11 @@ class PlanningBeanConfig {
     @Bean
     UnitAccessPolicy unitAccessPolicy(UnitRepositoryPort units, TeacherSectionsPort teacherSections) {
         return new UnitAccessPolicy(units, teacherSections);
+    }
+
+    @Bean
+    GeneratedContentUseCase generatedContentUseCase(GeneratedContentRepositoryPort repository) {
+        return new GeneratedContentService(repository);
     }
 
     @Bean
