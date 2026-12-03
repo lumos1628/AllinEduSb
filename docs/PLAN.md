@@ -1,5 +1,7 @@
 # AllinEdu — Plan de trabajo (Trabajo final, semana 16)
 
+Los pasos 9 en adelante están en [docs/PLAN2.md](PLAN2.md).
+
 **Objetivo:** llevar lo que **ya existe** en AllinEdu (`~/Escritorio/Repos/AllinEdu`) a la nueva arquitectura,
 demostrando los laboratorios (S06, S07, S10–S13, S15) y la mayor cantidad de funcionalidades de Spring Boot,
 **sin sobreingeniería**.
@@ -47,11 +49,11 @@ backend/ por CAPAS                             backend/ por MÓDULOS, cada uno u
 | Base de datos | Supabase PostgreSQL. **Fuente de verdad: `supabase/migrations/`** (copiada del repo actual). Hibernate `validate` | Ya existe y tiene datos de demo. Sin Flyway: dos fuentes de verdad del esquema serían un error |
 | Base de desarrollo | **El Supabase compartido** (perfil `default`, credenciales en `backend/.env`). Postgres en Docker con `aplicar_local.sh` queda como perfil `local` opcional | Decisión del equipo: misma base que el AllinEdu actual |
 | Tests de persistencia | **Testcontainers** (`postgres:17`) con las mismas migraciones + `@ServiceConnection`. **Los tests nunca escriben en Supabase** | Probar contra PostgreSQL real sin ensuciar los datos del equipo |
-| Secretos | `backend/.env` (ignorado por git), leído con `spring.config.import=optional:file:.env[.properties]` | Reemplaza el cargador casero de Gradle por una función de Spring Boot |
+| Secretos | `backend/.env` (ignorado por git), leído con `DotenvEnvironmentPostProcessor` en `shared/infrastructure/config` | El `.env` del equipo escribe los valores entre comillas y un archivo `.properties` las dejaría pegadas al valor; el `EnvironmentPostProcessor` las quita y respeta las variables de entorno reales |
 | Login | **JWT con Spring Security OAuth2 Resource Server** (`JwtEncoder` / `JwtDecoder`, HS256) | Mismo contrato que la web; reemplaza `jjwt` y el filtro manual por Spring |
 | Nombres en el código | Clases en **inglés** y tablas en español, como en el repo actual (`AGENTS.md`) | Facilita portar el código y respetar el contrato |
 | Contrato HTTP | Rutas, JSON y códigos **idénticos** a los actuales | La web se copia tal cual |
-| Móvil (Kotlin) | Fuera de este repo por ahora | Usa la misma API; si el contrato no cambia, sigue funcionando |
+| Móvil (Kotlin) | En `mobile/` (app híbrida, Paso 16 de [PLAN2](PLAN2.md)) | Reutiliza la misma API; el pase de lista es nativo y el resto se abre en WebView |
 | `teoria/` | Ignorada por git | Material del curso, no es parte del producto |
 
 ---
@@ -69,8 +71,8 @@ backend/ por CAPAS                             backend/ por MÓDULOS, cada uno u
 | **`@ConfigurationProperties`** (records) | `allinedu.jwt`, `allinedu.cors`, `llm.*` | Configuración tipada y validada |
 | **Perfiles** (`default` = Supabase, `local` = Docker, `test`) | `application-*.properties` | Cambiar de BD solo con configuración (Lab 11) |
 | **Spring Cache** (`@Cacheable`) | Currículo (competencias, capacidades, desempeños) | Datos de referencia que no cambian y se leen en cada sesión |
-| **`@Async`** + **eventos de Spring** | `drafting` | Preparar la unidad en lote sin bloquear; avisar el avance (hoy usa `TaskExecutor` dentro del service) |
-| **RestClient** + **`@Retryable`** (resiliencia nativa de Spring Framework 7) | core → llm-gateway y gateway → Gemini | Reintentos ante saturación (hoy es `Thread.sleep` a mano) |
+| **`@Async`** | `drafting` | Preparar la unidad en lote sin bloquear; el avance se guarda en un job en memoria y la web lo consulta (sin eventos de Spring) |
+| **RestClient** + **`@Retryable`** (resiliencia nativa de Spring Framework 7) | core → llm-gateway; gateway → Gemini | El adaptador del core usa `RestClient` y Micrometer; el gateway reintenta la saturación de Gemini con `@Retryable` |
 | **Actuator** (`health`, `info`, `metrics`) | Ambos servicios | Healthchecks de Docker Compose |
 | **springdoc-openapi** (Swagger UI) | backend | Documentar y probar la API |
 | **Testing**: `@WebMvcTest`, `@DataJpaTest` + **Testcontainers**, `spring-security-test` | `src/test` | Adaptadores probados de verdad; los services, **sin Spring** (Lab 10) |
@@ -199,11 +201,12 @@ Cada paso termina con `./gradlew test` en verde y la pantalla de la web correspo
 - [x] 7.7 Verificar: generar, revisar nudos y preparar la unidad desde la web; con el gateway apagado aparece el aviso.
   - Verificado (2026-12-02) con Gemini real en Postgres local: borrador de una sesión en 5,6 s (8 actividades GENERADA, sin aprobar); preparación en lote de 9 sesiones en 33 s, una a una, 0 fallos; nudo «Cámbialo» recordado en Mi aula; rehacer con indicaciones; con el gateway apagado, 503 amable en 0,04 s y el resto sigue funcionando; la web ya no tiene ningún 404. Corrección: un 400 del gateway ya no se muestra como "no configurada".
 
-### Paso 8 — Docker Compose · B · S12
-- [ ] 8.1 Dockerfile multietapa para `backend` y `llm-gateway` (Gradle + JDK 25 → JRE 25).
-- [ ] 8.2 Dockerfile de `web` (Node → Nginx con proxy `/api`).
-- [ ] 8.3 `docker-compose.yml` (backend, llm-gateway, web) con healthchecks de Actuator y `.env.example`.
-- [ ] 8.4 Verificar: `docker compose up --build` y la web funcionando en `localhost`.
+### Paso 8 — Docker Compose · B · S12 ✅
+- [x] 8.1 Dockerfile multietapa para `backend` y `llm-gateway` (Gradle + JDK 25 → JRE 25).
+- [x] 8.2 Dockerfile de `web` (Node → Nginx con proxy `/api`).
+- [x] 8.3 `docker-compose.yml` (backend, llm-gateway, web) con healthchecks de Actuator y `.env.example`.
+- [x] 8.4 Verificar: `docker compose up --build` y la web funcionando en `localhost`.
+  - Verificado (2026-12-02): `down -v` + `up` desde cero con los 4 servicios healthy; seeds completas (315 cuentas, docente modelo con 41 sesiones aprobadas); por Nginx en localhost:8000: SPA, login, telar con Gemini real (5 s); con `docker compose stop llm-gateway` la generación da 503 amable y el resto sigue. Correcciones: healthcheck de Postgres por TCP (antes podía quedar healthy durante initdb) y GEMINI_MODELS vacío ya no deja al gateway "no configurado".
 
 ### Paso 9 — Nuevos roles · por definir (al final)
 - [ ] 9.1 Definir con el equipo: director, apoderado, alumno y suscripciones por rol.
