@@ -109,8 +109,7 @@ function Classroom() {
       <label className="closure-field">
         <span className="sr-only">Cómo es tu aula y tu comunidad</span>
         <span className="closure-field-hint">
-          Cuéntalo como a una colega: qué hay cerca de la escuela, qué materiales tienen, cómo trabajan. No escribas
-          nombres de estudiantes.
+          Cuéntalo como a una colega: qué hay cerca de la escuela, qué materiales tienen, cómo trabajan.
         </span>
         <textarea
           value={text ?? ''}
@@ -124,6 +123,9 @@ function Classroom() {
           aria-label="Cómo es tu aula y tu comunidad"
           placeholder="Ej.: Estamos junto al río; los domingos hay feria. Tenemos regletas, chapitas y la balanza del aula."
         />
+        <span className="closure-field-hint classroom-ai-hint">
+          No escribas nombres de estudiantes: este texto se usa para generar borradores con IA.
+        </span>
       </label>
       <div className="classroom-actions">
         <button className="editor-cancel" onClick={handleSave} disabled={text === null || text === saved}>

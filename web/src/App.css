@@ -4688,3 +4688,459 @@ button.desk-card:hover .desk-card-go {
     padding: 20px 18px;
   }
 }
+
+/* ---------- Titus, la mascota ---------- */
+.titus {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.titus-button {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--raised-shadow);
+  overflow: hidden;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.titus-button:hover {
+  background: var(--hover-bg);
+  transform: translateY(-2px);
+}
+
+.titus-button:active {
+  transform: translateY(0);
+}
+
+.titus-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.titus-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  width: max-content;
+  max-width: min(290px, calc(100vw - 40px));
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--raised-shadow);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  animation: titusIn 0.16s ease-out both;
+}
+
+.titus-tip::after {
+  content: '';
+  position: absolute;
+  right: 24px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  transform: rotate(45deg);
+}
+
+.titus-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 40px));
+  max-height: 70vh;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--raised-shadow);
+  overflow: hidden;
+  animation: titusIn 0.18s ease-out both;
+}
+
+.titus-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.titus-title {
+  font-family: var(--font-display);
+  font-stretch: var(--wide);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.titus-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.titus-new {
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.titus-new:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.titus-new:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.titus-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+}
+
+.titus-close:hover {
+  background: var(--hover-bg);
+}
+
+.titus-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 140px;
+  padding: 12px;
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+.titus-msg {
+  max-width: 86%;
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: var(--radius);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.titus-msg.is-titus {
+  align-self: flex-start;
+  border-bottom-left-radius: var(--radius-sm);
+  background: var(--hover-bg);
+}
+
+.titus-msg.is-docente {
+  align-self: flex-end;
+  border-bottom-right-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--primary) 26%, var(--card));
+  color: var(--text);
+}
+
+.titus-compose {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.titus-compose textarea {
+  width: 100%;
+  min-height: 52px;
+  max-height: 120px;
+  padding: 8px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.titus-compose textarea:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.titus-compose-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.titus-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.titus-send {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.titus-foot {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.titus-puntos,
+.titus-zzz,
+.titus-ojos-cerrados {
+  display: none;
+}
+
+.titus-idle .titus-svg,
+.titus-descansa .titus-svg {
+  animation: titusBreath 3.8s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.titus-descansa .titus-svg {
+  animation-duration: 5.5s;
+}
+
+.titus-saluda .titus-pata {
+  animation: titusPaw 0.7s ease-in-out 3;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.titus-saluda .titus-oreja-izq {
+  animation: titusEarLeft 0.55s ease-in-out 3;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.titus-saluda .titus-oreja-der {
+  animation: titusEarRight 0.55s ease-in-out 3;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.titus-piensa .titus-cabeza {
+  animation: titusThink 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+}
+
+.titus-piensa .titus-puntos {
+  display: block;
+}
+
+.titus-piensa .titus-puntos circle {
+  animation: titusDot 1.2s ease-in-out infinite;
+}
+
+.titus-piensa .titus-puntos circle:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.titus-piensa .titus-puntos circle:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.titus-celebra .titus-svg {
+  animation: titusJump 0.55s ease-out 1;
+}
+
+.titus-descansa .titus-ojos {
+  display: none;
+}
+
+.titus-descansa .titus-ojos-cerrados,
+.titus-descansa .titus-zzz {
+  display: block;
+}
+
+.titus-descansa .titus-zzz {
+  animation: titusZ 2.4s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.classroom-ai-hint {
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+@keyframes titusIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes titusBreath {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes titusPaw {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  50% {
+    transform: translate(-1px, -7px) rotate(-28deg);
+  }
+}
+
+@keyframes titusEarLeft {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-9deg);
+  }
+}
+
+@keyframes titusEarRight {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes titusThink {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes titusDot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes titusJump {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-6px);
+  }
+  65% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes titusZ {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titus-button,
+  .titus-svg,
+  .titus-svg *,
+  .titus-tip,
+  .titus-panel {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .titus {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .titus-button {
+    width: 52px;
+    height: 52px;
+  }
+
+  .titus-tip {
+    bottom: calc(100% + 12px);
+    max-width: calc(100vw - 24px);
+  }
+
+  .titus-panel {
+    bottom: calc(100% + 12px);
+    width: calc(100vw - 24px);
+    max-width: none;
+    max-height: 70vh;
+  }
+
+  .titus-head {
+    padding: 8px 10px;
+  }
+
+  .titus-messages {
+    min-height: 120px;
+  }
+}

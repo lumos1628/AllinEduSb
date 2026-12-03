@@ -1,5 +1,7 @@
 // Capa de servicios: la única que habla con el backend (HTTP + JSON)
 
+import type { View } from '../App'
+
 const BASE = '/api/v1'
 
 // Evento que avisa a la UI (App.tsx) que la sesión dejó de ser válida.
@@ -12,6 +14,14 @@ export class NetworkError extends Error {
   constructor() {
     super('Sin conexión con el servidor')
     this.name = 'NetworkError'
+  }
+}
+
+// La mascota está descansando (503). La UI lo distingue para no mostrarlo como un error rojo.
+export class AssistantUnavailableError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AssistantUnavailableError'
   }
 }
 
@@ -569,4 +579,36 @@ export async function getAttendance(sectionId: number, date: string): Promise<At
   handleUnauthorized(res)
   if (!res.ok) throw new Error('Error al consultar asistencia')
   return res.json()
+}
+
+// Chat con Titus. No usa authSend porque el 503 significa "descansa" y la UI lo trata distinto.
+export async function assistantMessage(message: string, screen: View['kind']): Promise<string> {
+  const res = await fetch(`${BASE}/assistant/messages`, {
+    method: 'POST',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, screen }),
+  })
+  handleUnauthorized(res)
+
+  if (res.status === 503) {
+    const err = await res.json().catch(() => null)
+    throw new AssistantUnavailableError(err?.message ?? 'Titus está descansando. Intenta en un momento.')
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => null)
+    throw new Error(err?.message ?? 'No se pudo hablar con Titus')
+  }
+
+  const data = (await res.json()) as { reply: string }
+  return data.reply
+}
+
+// El backend responde 204 sin cuerpo: no hay JSON que leer.
+export async function assistantReset(): Promise<void> {
+  const res = await fetch(`${BASE}/assistant/conversation`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  handleUnauthorized(res)
+  if (!res.ok) throw new Error('No se pudo reiniciar la conversación')
 }

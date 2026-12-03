@@ -11,6 +11,7 @@ import InstrumentView from './components/InstrumentView'
 import Login from './components/Login'
 import Wordmark from './components/Wordmark'
 import ThemeToggle from './components/ThemeToggle'
+import Titus from './components/Titus'
 import Icon from './components/Icon'
 import { Chumpi } from './components/Tocapu'
 import { SESSION_EXPIRED_EVENT, loggedName, logout } from './services/api'
@@ -216,6 +217,8 @@ export default function App() {
           />
         )}
       </main>
+
+      <Titus view={view} />
     </div>
   )
 }
