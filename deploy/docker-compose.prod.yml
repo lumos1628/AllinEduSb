@@ -1,0 +1,120 @@
+# Producción en el VPS (1,9 GB de RAM + 2 GB de swap). Se copia como /opt/allinedu/docker-compose.yml.
+# Las imágenes se construyen en la laptop (deploy/desplegar.sh): el VPS no compila.
+# Solo Caddy publica puertos; todo lo demás vive en la red privada.
+name: allinedu
+
+x-java: &java
+  # Con límite de memoria por contenedor, la JVM calcula su heap sobre ese límite (no sobre la RAM del VPS).
+  JAVA_OPTS: "-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -Xss512k"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO:?Define DOMINIO en .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    mem_limit: 128m
+    networks: [allinedu]
+
+  web:
+    image: allinedu-web:latest
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: 32m
+    networks: [allinedu]
+
+  backend:
+    image: allinedu-backend:latest
+    restart: unless-stopped
+    environment:
+      <<: *java
+      DB_URL: jdbc:postgresql://postgres:5432/postgres
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      LLM_GATEWAY_URL: http://llm-gateway:8081
+      MASCOTA_URL: http://mascota:8082
+    depends_on:
+      postgres:
+        condition: service_healthy
+      llm-gateway:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    mem_limit: 700m
+    networks: [allinedu]
+
+  llm-gateway:
+    image: allinedu-llm-gateway:latest
+    restart: unless-stopped
+    environment:
+      <<: *java
+      GEMINI_KEY: ${GEMINI_KEY:-}
+      GEMINI_MODELS: ${GEMINI_MODELS:-gemini-flash-lite-latest,gemini-3.5-flash-lite,gemini-3.1-flash-lite}
+    mem_limit: 400m
+    networks: [allinedu]
+
+  # La mascota se activa con COMPOSE_PROFILES=mascota en .env cuando su imagen ya está en el VPS.
+  # Sin ella, el core responde 503 y la web muestra a la mascota descansando.
+  mascota:
+    image: allinedu-mascota:latest
+    profiles: [mascota]
+    restart: unless-stopped
+    environment:
+      GATEWAY_URL: http://llm-gateway:8081
+      MASCOTA_NOMBRE: ${MASCOTA_NOMBRE:-Titus}
+    mem_limit: 64m
+    networks: [allinedu]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: postgres
+      ALLINEDU_DEMO_STUDENTS_PER_SECTION: "25"
+      ALLINEDU_DEMO_SIBLING_PAIRS: "6"
+      ALLINEDU_DEMO_EMAIL_DOMAIN: allinedu.test
+      ALLINEDU_DEMO_PASSWORD: ${ALLINEDU_DEMO_PASSWORD:?Define ALLINEDU_DEMO_PASSWORD en .env}
+      ALLINEDU_DEMO_SCHOOL_YEAR: "2026"
+      ALLINEDU_DEMO_START_DATE: "2026-03-16"
+      ALLINEDU_DEMO_END_DATE: "2026-12-18"
+      TESTEO_USUARIO_A: testeo.a
+      TESTEO_USUARIO_C: testeo.c
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./supabase:/supabase:ro
+      - ./supabase/docker/initdb.sh:/docker-entrypoint-initdb.d/10-allinedu.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+    mem_limit: 256m
+    networks: [allinedu]
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  allinedu:
+    driver: bridge

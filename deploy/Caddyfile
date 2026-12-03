@@ -1,0 +1,13 @@
+# Única puerta de entrada a internet. Caddy obtiene y renueva el certificado HTTPS solo.
+{$DOMINIO} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# La web (Nginx) sirve la SPA y reenvía /api al core por la red privada.
+	reverse_proxy web:80
+}
