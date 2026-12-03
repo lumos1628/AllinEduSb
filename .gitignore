@@ -28,6 +28,12 @@ teoria/
 node_modules/
 dist/
 
+# Android (APK del docente)
+mobile/local.properties
+mobile/.kotlin/
+*.apk
+*.aab
+
 # Estado local de la CLI de Supabase (metadatos del proyecto enlazado)
 supabase/.temp/
 *.log
