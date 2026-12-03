@@ -1,0 +1,126 @@
+name: allinedu
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      # Semillas: mismos valores que aplicar_local.sh (IE simulada del prototipo).
+      ALLINEDU_DEMO_STUDENTS_PER_SECTION: ${ALLINEDU_DEMO_STUDENTS_PER_SECTION:-25}
+      ALLINEDU_DEMO_SIBLING_PAIRS: ${ALLINEDU_DEMO_SIBLING_PAIRS:-6}
+      ALLINEDU_DEMO_EMAIL_DOMAIN: ${ALLINEDU_DEMO_EMAIL_DOMAIN:-allinedu.test}
+      ALLINEDU_DEMO_PASSWORD: ${ALLINEDU_DEMO_PASSWORD:?Define ALLINEDU_DEMO_PASSWORD en .env}
+      ALLINEDU_DEMO_SCHOOL_YEAR: ${ALLINEDU_DEMO_SCHOOL_YEAR:-2026}
+      ALLINEDU_DEMO_START_DATE: ${ALLINEDU_DEMO_START_DATE:-2026-03-16}
+      ALLINEDU_DEMO_END_DATE: ${ALLINEDU_DEMO_END_DATE:-2026-12-18}
+      TESTEO_USUARIO_A: ${TESTEO_USUARIO_A:-testeo.a}
+      TESTEO_USUARIO_C: ${TESTEO_USUARIO_C:-testeo.c}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # La secuencia esquema + migraciones + semillas vive en aplicar_sql.sh.
+      - ./supabase:/supabase:ro
+      - ./supabase/docker/initdb.sh:/docker-entrypoint-initdb.d/10-allinedu.sh:ro
+    # Solo en esta máquina: con 0.0.0.0, cualquiera en el mismo wifi entraría con postgres/postgres.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-54330}:5432"
+    healthcheck:
+      # Por TCP (-h 127.0.0.1), no por socket: mientras corre initdb (migraciones y semillas)
+      # el entrypoint levanta un servidor temporal que solo escucha por socket. Así el
+      # contenedor recién queda healthy cuando las semillas terminaron.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    networks:
+      - allinedu
+
+  llm-gateway:
+    build:
+      context: ./llm-gateway
+    environment:
+      GEMINI_KEY: ${GEMINI_KEY:-}
+      # ":-" aplica el default también si la variable llega VACÍA: Spring solo usa el default
+      # de ${GEMINI_MODELS:...} cuando no existe, y una lista vacía deja al gateway "no configurado".
+      GEMINI_MODELS: ${GEMINI_MODELS:-gemini-flash-lite-latest,gemini-3.5-flash-lite,gemini-3.1-flash-lite}
+    # El gateway no tiene autenticación: abierto a la red, otros gastarían la cuota de Gemini.
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8081}:8081"
+    healthcheck:
+      # Sin curl -f: /actuator/health responde 503 cuando falta la API key,
+      # pero el proceso está vivo y el core debe seguir funcionando.
+      test: ["CMD-SHELL", "curl -sS -o /dev/null http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - allinedu
+
+  # La mascota (Go). Perfil "mascota": docker compose --profile mascota up --build
+  # Sin ella, el core responde 503 y la web muestra a la mascota descansando.
+  mascota:
+    build:
+      context: ./mascota
+    profiles: [mascota]
+    environment:
+      GATEWAY_URL: http://llm-gateway:8081
+      MASCOTA_NOMBRE: ${MASCOTA_NOMBRE:-Titus}
+    depends_on:
+      llm-gateway:
+        condition: service_started
+    networks:
+      - allinedu
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/postgres}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env (openssl rand -hex 32)}
+      LLM_GATEWAY_URL: http://llm-gateway:8081
+      MASCOTA_URL: http://mascota:8082
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # started, no healthy: la IA es opcional para login y planificación.
+      llm-gateway:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    networks:
+      - allinedu
+
+  web:
+    build:
+      context: ./web
+    ports:
+      - "${WEB_PORT:-8000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - allinedu
+
+volumes:
+  postgres_data:
+
+networks:
+  allinedu:
+    driver: bridge

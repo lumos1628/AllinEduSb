@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Aplica migraciones + semillas en un Postgres local dentro de Docker.
-# No necesita la CLI de Supabase. Es el mismo orden que ejecutaría `supabase db reset`.
+# No necesita la CLI de Supabase. El orden vive en aplicar_sql.sh (la misma
+# secuencia que usa el contenedor postgres de docker-compose.yml).
 #
 #   ./aplicar_local.sh            # levanta el contenedor y aplica todo
 #   ./aplicar_local.sh --psql     # al terminar, abre una sesión psql
@@ -63,35 +64,15 @@ for _ in $(seq 1 60); do
   printf '.'; sleep 1
 done
 
-PSQL=(psql -h 127.0.0.1 -p "$PUERTO" -U postgres -d "$BD" -v ON_ERROR_STOP=1 -q)
+# aplicar_sql.sh usa las variables estándar de libpq.
+export PGHOST=127.0.0.1
+export PGPORT="$PUERTO"
+export PGUSER=postgres
+export PGDATABASE="$BD"
 
-paso "Esquema extensions (lo crea Supabase; aquí hay que crearlo a mano)"
-"${PSQL[@]}" -c 'create schema if not exists extensions;'
+"$RAIZ/aplicar_sql.sh"
 
-paso "Migraciones"
-for f in "$RAIZ"/migrations/*.sql; do
-  printf '    %s\n' "$(basename "$f")"
-  "${PSQL[@]}" -f "$f"
-done
-
-paso "Semillas"
-for f in seed.sql seed_primaria.sql seed_unidad_feria.sql; do
-  printf '    %s\n' "$f"
-  "${PSQL[@]}" -f "$RAIZ/$f"
-done
-# Escenario de testeo (4.º A y 4.º C). Los correos de las docentes se pasan
-# por entorno para no escribirlos en el repositorio. El contenido de sus
-# sesiones lo genera después supabase/testeo_preparar.sh.
-printf '    %s\n' "seed_testeo.sql"
-"${PSQL[@]}" -v usuario_a="${TESTEO_USUARIO_A:-testeo.a}" -v usuario_c="${TESTEO_USUARIO_C:-testeo.c}" \
-  -f "$RAIZ/seed_testeo.sql"
-# Completa el documento de la unidad de la feria en las tres secciones (4.º A, B y C).
-printf '    %s\n' "seed_documento_unidad.sql"
-"${PSQL[@]}" -f "$RAIZ/seed_documento_unidad.sql"
-# Docente modelo: 5.º A con su unidad completa hasta hoy (aprobadas, logradas y
-# tres clases que no se lograron, ya reacomodadas). Entra como tutor.5a@.
-printf '    %s\n' "seed_docente_modelo.sql"
-"${PSQL[@]}" -f "$RAIZ/seed_docente_modelo.sql"
+PSQL=(psql -v ON_ERROR_STOP=1 -q)
 
 paso "Resumen"
 "${PSQL[@]}" -P pager=off -c "
