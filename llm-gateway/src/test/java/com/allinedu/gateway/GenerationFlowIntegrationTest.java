@@ -159,6 +159,35 @@ class GenerationFlowIntegrationTest {
     }
 
     @Test
+    void history_con_rol_invalido_responde_400_y_menciona_history() throws Exception {
+        mvc.perform(post("/v1/generate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"prompt": "Escribe un saludo",
+                                 "history": [{"role": "sistema", "text": "x"}]}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(400))
+                .andExpect(jsonPath("$.fields['history[0].role']")
+                        .value("El rol debe ser user o assistant"));
+    }
+
+    @Test
+    void sin_history_responde_200_igual_que_antes() throws Exception {
+        server.expect(requestTo(MODEL_A_URL))
+                .andRespond(withSuccess("""
+                        {"candidates":[{"content":{"parts":[{"text":"hola"}]}}]}""",
+                        MediaType.APPLICATION_JSON));
+
+        mvc.perform(post("/v1/generate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"prompt": "Escribe un saludo"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.text").value("hola"))
+                .andExpect(jsonPath("$.model").value("model-a"));
+    }
+
+    @Test
     void status_esta_disponible_cuando_hay_clave_y_modelos() throws Exception {
         mvc.perform(get("/v1/status"))
                 .andExpect(status().isOk())

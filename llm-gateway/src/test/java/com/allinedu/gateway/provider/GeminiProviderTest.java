@@ -64,9 +64,48 @@ class GeminiProviderTest {
                         {"candidates":[{"content":{"parts":[{"text":"hola"}]}}]}""",
                         MediaType.APPLICATION_JSON));
 
-        LlmResult result = provider.generate(MODEL, new LlmRequest("Sé breve", "Escribe un saludo", 0.3, schema));
+        LlmResult result = provider.generate(
+                MODEL, new LlmRequest("Sé breve", "Escribe un saludo", 0.3, schema, List.of()));
 
         assertThat(result.text()).isEqualTo("hola");
+        server.verify();
+    }
+
+    @Test
+    void traduce_el_historial_en_orden_con_los_roles_de_gemini() {
+        server.expect(requestTo(BASE_URL + "/models/" + MODEL + ":generateContent"))
+                .andExpect(jsonPath("$.contents[0].role").value("user"))
+                .andExpect(jsonPath("$.contents[0].parts[0].text").value("Hola"))
+                .andExpect(jsonPath("$.contents[1].role").value("model"))
+                .andExpect(jsonPath("$.contents[1].parts[0].text").value("¿En qué te ayudo?"))
+                .andExpect(jsonPath("$.contents[2].role").value("user"))
+                .andExpect(jsonPath("$.contents[2].parts[0].text").value("Explícame la sesión"))
+                .andRespond(withSuccess("""
+                        {"candidates":[{"content":{"parts":[{"text":"claro"}]}}]}""",
+                        MediaType.APPLICATION_JSON));
+
+        List<LlmTurn> history = List.of(
+                new LlmTurn(LlmTurn.Role.USER, "Hola"),
+                new LlmTurn(LlmTurn.Role.ASSISTANT, "¿En qué te ayudo?"));
+
+        provider.generate(MODEL, new LlmRequest(null, "Explícame la sesión", 0.7, null, history));
+
+        server.verify();
+    }
+
+    @Test
+    void sin_esquema_no_pide_json() {
+        server.expect(requestTo(BASE_URL + "/models/" + MODEL + ":generateContent"))
+                .andExpect(jsonPath("$.generationConfig.temperature").value(0.7))
+                .andExpect(jsonPath("$.generationConfig.responseMimeType").doesNotExist())
+                .andExpect(jsonPath("$.generationConfig.responseSchema").doesNotExist())
+                .andRespond(withSuccess("""
+                        {"candidates":[{"content":{"parts":[{"text":"texto libre"}]}}]}""",
+                        MediaType.APPLICATION_JSON));
+
+        LlmResult result = provider.generate(MODEL, new LlmRequest(null, "Hola", 0.7, null, List.of()));
+
+        assertThat(result.text()).isEqualTo("texto libre");
         server.verify();
     }
 
@@ -79,7 +118,7 @@ class GeminiProviderTest {
                         {"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}""",
                         MediaType.APPLICATION_JSON));
 
-        provider.generate(MODEL, new LlmRequest(null, "Hola", 0.5, null));
+        provider.generate(MODEL, new LlmRequest(null, "Hola", 0.5, null, List.of()));
 
         server.verify();
     }
@@ -92,7 +131,7 @@ class GeminiProviderTest {
                           {"text":"ignorado"},{"text":"el último"}]}}]}""",
                         MediaType.APPLICATION_JSON));
 
-        LlmResult result = provider.generate(MODEL, new LlmRequest(null, "Hola", 0.5, null));
+        LlmResult result = provider.generate(MODEL, new LlmRequest(null, "Hola", 0.5, null, List.of()));
 
         assertThat(result.text()).isEqualTo("el último");
         server.verify();
@@ -103,7 +142,8 @@ class GeminiProviderTest {
         server.expect(requestTo(BASE_URL + "/models/" + MODEL + ":generateContent"))
                 .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> provider.generate(MODEL, new LlmRequest(null, "Hola", 0.5, null)))
+        assertThatThrownBy(() ->
+                        provider.generate(MODEL, new LlmRequest(null, "Hola", 0.5, null, List.of())))
                 .isInstanceOf(ProviderBadResponseException.class)
                 .hasMessageContaining("candidates");
         server.verify();
@@ -116,7 +156,8 @@ class GeminiProviderTest {
                         {"candidates":[{"content":{"parts":[{"text":"   "}]}}]}""",
                         MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> provider.generate(MODEL, new LlmRequest(null, "Hola", 0.5, null)))
+        assertThatThrownBy(() ->
+                        provider.generate(MODEL, new LlmRequest(null, "Hola", 0.5, null, List.of())))
                 .isInstanceOf(ProviderBadResponseException.class)
                 .hasMessageContaining("vacío");
         server.verify();

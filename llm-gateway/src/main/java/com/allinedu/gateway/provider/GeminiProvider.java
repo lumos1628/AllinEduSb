@@ -1,5 +1,6 @@
 package com.allinedu.gateway.provider;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,18 +79,26 @@ public class GeminiProvider implements LlmProvider {
     private Map<String, Object> body(LlmRequest request) {
         Map<String, Object> generationConfig = new LinkedHashMap<>();
         generationConfig.put("temperature", request.temperature());
-        generationConfig.put("responseMimeType", "application/json");
+        // Solo se pide JSON cuando el core manda esquema; sin él, Gemini responde texto libre.
         if (request.responseSchema() != null && !request.responseSchema().isNull()) {
+            generationConfig.put("responseMimeType", "application/json");
             generationConfig.put("responseSchema", request.responseSchema());
         }
+
+        // Gemini llama "model" al asistente; el historial se envía antes del prompt.
+        List<Map<String, Object>> contents = new ArrayList<>();
+        request.history().forEach(turn -> contents.add(Map.of(
+                "role", turn.role() == LlmTurn.Role.ASSISTANT ? "model" : "user",
+                "parts", List.of(Map.of("text", turn.text())))));
+        contents.add(Map.of(
+                "role", "user",
+                "parts", List.of(Map.of("text", request.prompt()))));
 
         Map<String, Object> body = new LinkedHashMap<>();
         if (request.system() != null && !request.system().isBlank()) {
             body.put("systemInstruction", Map.of("parts", List.of(Map.of("text", request.system()))));
         }
-        body.put("contents", List.of(Map.of(
-                "role", "user",
-                "parts", List.of(Map.of("text", request.prompt())))));
+        body.put("contents", contents);
         body.put("generationConfig", generationConfig);
         return body;
     }

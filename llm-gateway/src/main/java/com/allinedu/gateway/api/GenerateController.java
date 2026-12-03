@@ -3,7 +3,9 @@ package com.allinedu.gateway.api;
 import com.allinedu.gateway.application.GenerationResult;
 import com.allinedu.gateway.application.GenerationService;
 import com.allinedu.gateway.application.GenerationStatus;
+import com.allinedu.gateway.provider.LlmTurn;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,8 +28,24 @@ public class GenerateController {
     public GenerateResponse generate(@Valid @RequestBody GenerateRequest request) {
         double temperature = request.temperature() != null ? request.temperature() : DEFAULT_TEMPERATURE;
         GenerationResult result = service.generate(
-                request.system(), request.prompt(), temperature, request.responseSchema());
+                request.system(),
+                request.prompt(),
+                temperature,
+                request.responseSchema(),
+                toTurns(request.history()));
         return new GenerateResponse(result.text(), result.model(), result.attempts(), result.durationMs());
+    }
+
+    /** El contrato usa "user"/"assistant"; el modelo del proveedor usa un enum. */
+    private static List<LlmTurn> toTurns(List<TurnRequest> history) {
+        if (history == null) {
+            return List.of();
+        }
+        return history.stream()
+                .map(turn -> new LlmTurn(
+                        "assistant".equals(turn.role()) ? LlmTurn.Role.ASSISTANT : LlmTurn.Role.USER,
+                        turn.text()))
+                .toList();
     }
 
     @GetMapping("/status")

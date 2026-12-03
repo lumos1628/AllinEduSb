@@ -1,5 +1,6 @@
 package com.allinedu.gateway.provider;
 
+import java.util.List;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -10,5 +11,10 @@ public record LlmRequest(
         String system,
         String prompt,
         double temperature,
-        JsonNode responseSchema) {
+        JsonNode responseSchema,
+        List<LlmTurn> history) {
+
+    public LlmRequest {
+        history = history == null ? List.of() : List.copyOf(history);
+    }
 }

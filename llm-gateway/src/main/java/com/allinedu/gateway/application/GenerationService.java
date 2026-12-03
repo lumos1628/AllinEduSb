@@ -3,7 +3,9 @@ package com.allinedu.gateway.application;
 import com.allinedu.gateway.provider.LlmProvider;
 import com.allinedu.gateway.provider.LlmRequest;
 import com.allinedu.gateway.provider.LlmResult;
+import com.allinedu.gateway.provider.LlmTurn;
 import com.allinedu.gateway.provider.ProviderBadResponseException;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -40,7 +42,8 @@ public class GenerationService {
         this.provider = provider;
     }
 
-    public GenerationResult generate(String system, String prompt, double temperature, JsonNode responseSchema) {
+    public GenerationResult generate(
+            String system, String prompt, double temperature, JsonNode responseSchema, List<LlmTurn> history) {
         if (!provider.isConfigured()) {
             throw new GenerationNotConfiguredException(NOT_CONFIGURED);
         }
@@ -48,7 +51,7 @@ public class GenerationService {
         long start = System.nanoTime();
         int attempts = 0;
         boolean providerFailed = false;
-        LlmRequest request = new LlmRequest(system, prompt, temperature, responseSchema);
+        LlmRequest request = new LlmRequest(system, prompt, temperature, responseSchema, history);
 
         for (String model : provider.models()) {
             retryFailures.set(0);
